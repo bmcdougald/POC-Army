@@ -1,0 +1,45 @@
+{{- if .Values.optimizationEngine.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: army-readiness-optimizer
+  namespace: army-readiness
+  labels:
+    app: army-readiness-optimizer
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: army-readiness-optimizer
+  template:
+    metadata:
+      labels:
+        app: army-readiness-optimizer
+    spec:
+      containers:
+      - name: optimization-engine
+        image: {{ .Values.optimizationEngine.image.repository }}:{{ .Values.optimizationEngine.image.tag }}
+        ports:
+        - containerPort: {{ .Values.optimizationEngine.service.port }}
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://{{ .Values.database.postgres.username }}:{{ .Values.database.postgres.password }}@army-readiness-db:5432/{{ .Values.database.postgres.database }}"
+        resources:
+          {{- toYaml .Values.optimizationEngine.resources | nindent 10 }}
+      initContainers:
+      - name: wait-for-api
+        image: busybox:1.35
+        command: ['sh', '-c', 'until nc -z army-readiness-api 8000; do echo waiting for operations-api; sleep 2; done;']
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: army-readiness-optimizer
+  namespace: army-readiness
+spec:
+  selector:
+    app: army-readiness-optimizer
+  ports:
+  - port: {{ .Values.optimizationEngine.service.port }}
+    targetPort: {{ .Values.optimizationEngine.service.port }}
+{{- end }}

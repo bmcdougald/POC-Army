@@ -1,0 +1,13 @@
+apiVersion: v2
+name: army-readiness
+description: A Helm chart for Unit Readiness Operations Center
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - army
+  - readiness
+  - operations
+  - docker
+maintainers:
+  - name: Army POC Team

@@ -1,0 +1,45 @@
+{{- if .Values.eventSimulator.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: army-readiness-events
+  namespace: army-readiness
+  labels:
+    app: army-readiness-events
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: army-readiness-events
+  template:
+    metadata:
+      labels:
+        app: army-readiness-events
+    spec:
+      containers:
+      - name: event-simulator
+        image: {{ .Values.eventSimulator.image.repository }}:{{ .Values.eventSimulator.image.tag }}
+        ports:
+        - containerPort: {{ .Values.eventSimulator.service.port }}
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://{{ .Values.database.postgres.username }}:{{ .Values.database.postgres.password }}@army-readiness-db:5432/{{ .Values.database.postgres.database }}"
+        resources:
+          {{- toYaml .Values.eventSimulator.resources | nindent 10 }}
+      initContainers:
+      - name: wait-for-api
+        image: busybox:1.35
+        command: ['sh', '-c', 'until nc -z army-readiness-api 8000; do echo waiting for operations-api; sleep 2; done;']
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: army-readiness-events
+  namespace: army-readiness
+spec:
+  selector:
+    app: army-readiness-events
+  ports:
+  - port: {{ .Values.eventSimulator.service.port }}
+    targetPort: {{ .Values.eventSimulator.service.port }}
+{{- end }}

@@ -1,0 +1,75 @@
+{{- if .Values.database.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: army-readiness-db
+  namespace: army-readiness
+  labels:
+    app: army-readiness-db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: army-readiness-db
+  template:
+    metadata:
+      labels:
+        app: army-readiness-db
+    spec:
+      containers:
+      - name: postgres
+        image: {{ .Values.database.postgres.image }}
+        ports:
+        - containerPort: 5432
+        env:
+        - name: POSTGRES_DB
+          value: {{ .Values.database.postgres.database }}
+        - name: POSTGRES_USER
+          value: {{ .Values.database.postgres.username }}
+        - name: POSTGRES_PASSWORD
+          value: {{ .Values.database.postgres.password }}
+        volumeMounts:
+        - name: postgres-storage
+          mountPath: /var/lib/postgresql/data
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 250m
+            memory: 256Mi
+      volumes:
+      - name: postgres-storage
+        {{- if .Values.database.persistence.enabled }}
+        persistentVolumeClaim:
+          claimName: army-readiness-db-pvc
+        {{- else }}
+        emptyDir: {}
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: army-readiness-db
+  namespace: army-readiness
+spec:
+  selector:
+    app: army-readiness-db
+  ports:
+  - port: 5432
+    targetPort: 5432
+---
+{{- if .Values.database.persistence.enabled }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: army-readiness-db-pvc
+  namespace: army-readiness
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.database.persistence.size }}
+{{- end }}
+{{- end }}

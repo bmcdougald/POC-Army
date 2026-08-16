@@ -1,0 +1,45 @@
+{{- if .Values.operationsApi.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: army-readiness-api
+  namespace: army-readiness
+  labels:
+    app: army-readiness-api
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: army-readiness-api
+  template:
+    metadata:
+      labels:
+        app: army-readiness-api
+    spec:
+      containers:
+      - name: operations-api
+        image: {{ .Values.operationsApi.image.repository }}:{{ .Values.operationsApi.image.tag }}
+        ports:
+        - containerPort: {{ .Values.operationsApi.service.port }}
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://{{ .Values.database.postgres.username }}:{{ .Values.database.postgres.password }}@army-readiness-db:5432/{{ .Values.database.postgres.database }}"
+        resources:
+          {{- toYaml .Values.operationsApi.resources | nindent 10 }}
+      initContainers:
+      - name: wait-for-db
+        image: busybox:1.35
+        command: ['sh', '-c', 'until nc -z army-readiness-db 5432; do echo waiting for database; sleep 2; done;']
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: army-readiness-api
+  namespace: army-readiness
+spec:
+  selector:
+    app: army-readiness-api
+  ports:
+  - port: {{ .Values.operationsApi.service.port }}
+    targetPort: {{ .Values.operationsApi.service.port }}
+{{- end }}

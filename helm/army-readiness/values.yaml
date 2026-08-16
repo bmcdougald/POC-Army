@@ -1,0 +1,118 @@
+# Default values for army-readiness
+replicaCount: 1
+
+image:
+  repository: army-readiness
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+service:
+  type: ClusterIP
+  port: 80
+
+# Database configuration
+database:
+  enabled: true
+  postgres:
+    image: postgres:15-alpine
+    username: postgres
+    password: postgres
+    database: army_readiness
+    persistence:
+      enabled: true
+      size: 10Gi
+
+# Operations API configuration
+operationsApi:
+  enabled: true
+  image:
+    repository: army-readiness-operations-api
+    tag: latest
+  service:
+    port: 8000
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+
+# Optimization Engine configuration
+optimizationEngine:
+  enabled: true
+  image:
+    repository: army-readiness-optimization-engine
+    tag: latest
+  service:
+    port: 8001
+  resources:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+
+# Event Simulator configuration
+eventSimulator:
+  enabled: true
+  image:
+    repository: army-readiness-event-simulator
+    tag: latest
+  service:
+    port: 8002
+  resources:
+    limits:
+      cpu: 250m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+# Web UI configuration
+webUi:
+  enabled: true
+  image:
+    repository: army-readiness-web-ui
+    tag: latest
+  service:
+    type: LoadBalancer
+    port: 80
+  resources:
+    limits:
+      cpu: 250m
+      memory: 256Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+# Ingress configuration
+ingress:
+  enabled: false
+  className: "nginx"
+  annotations: {}
+  hosts:
+    - host: army-readiness.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+# Resource quotas
+resources:
+  limits:
+    cpu: 2
+    memory: 2Gi
+  requests:
+    cpu: 1
+    memory: 1Gi
+
+# Node selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}

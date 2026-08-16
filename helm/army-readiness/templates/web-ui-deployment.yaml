@@ -1,0 +1,47 @@
+{{- if .Values.webUi.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: army-readiness-ui
+  namespace: army-readiness
+  labels:
+    app: army-readiness-ui
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: army-readiness-ui
+  template:
+    metadata:
+      labels:
+        app: army-readiness-ui
+    spec:
+      containers:
+      - name: web-ui
+        image: {{ .Values.webUi.image.repository }}:{{ .Values.webUi.image.tag }}
+        ports:
+        - containerPort: {{ .Values.webUi.service.port }}
+        resources:
+          {{- toYaml .Values.webUi.resources | nindent 10 }}
+      initContainers:
+      - name: wait-for-services
+        image: busybox:1.35
+        command: ['sh', '-c', 'until nc -z army-readiness-api 8000 && nc -z army-readiness-optimizer 8001 && nc -z army-readiness-events 8002; do echo waiting for services; sleep 2; done;']
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: army-readiness-ui
+  namespace: army-readiness
+spec:
+  type: {{ .Values.webUi.service.type }}
+  selector:
+    app: army-readiness-ui
+  ports:
+  - port: {{ .Values.webUi.service.port }}
+    targetPort: {{ .Values.webUi.service.port }}
+  {{- if eq .Values.webUi.service.type "LoadBalancer" }}
+  externalIPs:
+    - {{ .Values.webUi.service.externalIP | default "" }}
+  {{- end }}
+{{- end }}

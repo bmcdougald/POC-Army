@@ -715,6 +715,40 @@ body {
   gap: 0.5rem;
 }
 
+.crew-member.moving {
+  background: rgba(255, 152, 0, 0.2);
+  border-left: 3px solid var(--warning-orange);
+  animation: slideOut 0.5s ease;
+}
+
+.crew-member.arrived {
+  background: rgba(76, 175, 80, 0.2);
+  border-left: 3px solid var(--success-green);
+  animation: slideIn 0.5s ease;
+}
+
+@keyframes slideOut {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(-20px);
+    opacity: 0;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
 .crew-member {
   display: flex;
   align-items: center;

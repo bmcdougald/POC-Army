@@ -183,7 +183,10 @@ function MapPanel({
                 {mapMarkers.find((m) => m.id === selectedVehicle)?.name}
               </h4>
               {vehiclePersonnel[selectedVehicle].map((person) => (
-                <div key={person.id} className="crew-member">
+                <div
+                  key={person.id}
+                  className={`crew-member ${person.status || ""}`}
+                >
                   <div className="crew-member-icon">
                     <i className="bi bi-person"></i>
                   </div>
@@ -276,7 +279,7 @@ function ControlPanel({ triggerEvent, resetDemo, loading, demoStep }) {
   );
 }
 
-function ResourceShuffling({ resourceShuffling, vehiclePersonnel }) {
+function ResourceShuffling({ resourceShuffling, vehiclePersonnel, resources }) {
   return (
     <div className="resource-shuffling-panel">
       <h2>
@@ -336,16 +339,16 @@ function ResourceShuffling({ resourceShuffling, vehiclePersonnel }) {
         )}
       </div>
 
-      {resourceShuffling.length > 0 && (
+      {resources && resources.length > 0 && (
         <div className="crew-details-panel">
           <h3>
-            <i className="bi bi-arrow-left-right"></i> Crew Reassignment
+            <i className="bi bi-arrow-left-right"></i> Vehicle Crew Rosters
           </h3>
           <div className="crew-grid">
-            {resourceShuffling.map((resource) => (
+            {resources.map((vehicle) => (
               <div
-                key={resource.id}
-                className={`crew-card ${resource.status === "Failed" ? "affected" : resource.status === "Moving" ? "replacement" : ""}`}
+                key={vehicle.id}
+                className={`crew-card ${resourceShuffling.find((r) => r.id === vehicle.id)?.status === "Failed" ? "affected" : resourceShuffling.find((r) => r.id === vehicle.id)?.status === "Moving" ? "replacement" : ""}`}
               >
                 <h4>
                   <img
@@ -358,7 +361,7 @@ function ResourceShuffling({ resourceShuffling, vehiclePersonnel }) {
                       marginRight: "0.5rem",
                     }}
                   />
-                  {resource.name}
+                  {vehicle.name}
                   <span
                     style={{
                       marginLeft: "auto",
@@ -366,12 +369,15 @@ function ResourceShuffling({ resourceShuffling, vehiclePersonnel }) {
                       opacity: 0.8,
                     }}
                   >
-                    {resource.status}
+                    {vehicle.type}
                   </span>
                 </h4>
-                {vehiclePersonnel[resource.id] &&
-                  vehiclePersonnel[resource.id].map((person) => (
-                    <div key={person.id} className="crew-member">
+                {vehiclePersonnel[vehicle.id] &&
+                  vehiclePersonnel[vehicle.id].map((person) => (
+                    <div
+                      key={person.id}
+                      className={`crew-member ${person.status || ""}`}
+                    >
                       <div className="crew-member-icon">
                         <i className="bi bi-person"></i>
                       </div>
@@ -383,6 +389,18 @@ function ResourceShuffling({ resourceShuffling, vehiclePersonnel }) {
                       </div>
                     </div>
                   ))}
+                {!vehiclePersonnel[vehicle.id] && (
+                  <div
+                    style={{
+                      padding: "0.5rem",
+                      color: "var(--text-medium-gray)",
+                      fontStyle: "italic",
+                      fontSize: "0.875rem",
+                    }}
+                  >
+                    No crew assigned
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -407,6 +425,8 @@ function App() {
   const [replacementVehicle, setReplacementVehicle] = useState(null);
   const [selectedPerson, setSelectedPerson] = useState(null);
   const [affectedPersonName, setAffectedPersonName] = useState(null);
+  const [movingPersonnel, setMovingPersonnel] = useState([]);
+  const [crewAssignments, setCrewAssignments] = useState({});
 
   const demoSteps = [
     { id: 1, title: "Initial State", description: "All systems operational" },
@@ -478,6 +498,7 @@ function App() {
 
     setMapMarkers(markers);
     setVehiclePersonnel(assignments);
+    setCrewAssignments(assignments);
     setLoading(false);
   }, []);
 
@@ -641,6 +662,25 @@ function App() {
 
       await new Promise((resolve) => setTimeout(resolve, 1500));
 
+      // Mark personnel as moving before transfer
+      if (selectedScenario.type === "personnel_unavailable") {
+        setMovingPersonnel([selectedPerson.id]);
+        setCrewAssignments((prev) => ({
+          ...prev,
+          [replacementVehicle.id]: prev[replacementVehicle.id].map((p) =>
+            p.id === selectedPerson.id ? { ...p, status: "moving" } : p,
+          ),
+        }));
+        setVehiclePersonnel((prev) => ({
+          ...prev,
+          [replacementVehicle.id]: prev[replacementVehicle.id].map((p) =>
+            p.id === selectedPerson.id ? { ...p, status: "moving" } : p,
+          ),
+        }));
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
       setResourceShuffling((prev) => [
         prev[0],
         {
@@ -653,6 +693,46 @@ function App() {
       setMapMarkers((prev) =>
         prev.map((m, i) => (i === 1 ? { ...m, status: "Assigned" } : m)),
       );
+
+      // Transfer personnel and mark as arrived
+      if (selectedScenario.type === "personnel_unavailable") {
+        setCrewAssignments((prev) => {
+          const newAssignments = { ...prev };
+          // Remove from replacement vehicle
+          newAssignments[replacementVehicle.id] = newAssignments[
+            replacementVehicle.id
+          ].filter((p) => p.id !== selectedPerson.id);
+          // Add to affected vehicle with arrived status
+          newAssignments[affectedVehicle.id] = [
+            ...newAssignments[affectedVehicle.id],
+            { ...selectedPerson, status: "arrived" },
+          ];
+          // Mark affected person as moving to medical
+          if (
+            newAssignments[affectedVehicle.id].find(
+              (p) => p.name === affectedPersonName,
+            )
+          ) {
+            newAssignments[affectedVehicle.id] = newAssignments[
+              affectedVehicle.id
+            ].map((p) =>
+              p.name === affectedPersonName ? { ...p, status: "moving" } : p,
+            );
+          }
+          return newAssignments;
+        });
+        setVehiclePersonnel((prev) => {
+          const newAssignments = { ...prev };
+          newAssignments[replacementVehicle.id] = newAssignments[
+            replacementVehicle.id
+          ].filter((p) => p.id !== selectedPerson.id);
+          newAssignments[affectedVehicle.id] = [
+            ...newAssignments[affectedVehicle.id],
+            { ...selectedPerson, status: "arrived" },
+          ];
+          return newAssignments;
+        });
+      }
 
       setTimeout(() => setMovementPath(null), 2000);
 
@@ -704,6 +784,12 @@ function App() {
     setCurrentScenario(null);
     setSelectedVehicle(null);
     setMovementPath(null);
+    setAffectedVehicle(null);
+    setReplacementVehicle(null);
+    setSelectedPerson(null);
+    setAffectedPersonName(null);
+    setMovingPersonnel([]);
+    setCrewAssignments({});
     window.location.reload();
   };
 
@@ -760,6 +846,7 @@ function App() {
           <ResourceShuffling
             resourceShuffling={resourceShuffling}
             vehiclePersonnel={vehiclePersonnel}
+            resources={resources}
           />
         </div>
       )}

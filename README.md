@@ -84,12 +84,14 @@ The system consists of 4 containerized services:
 ### Local Development with Docker Compose
 
 1. **Clone the repository**
+
    ```bash
    git clone <repository-url>
    cd POC-Army
    ```
 
 2. **Build and start all services**
+
    ```bash
    docker-compose up --build
    ```
@@ -107,24 +109,27 @@ The system consists of 4 containerized services:
 ### Production Deployment with Helm
 
 1. **Build container images** (push to your registry)
+
    ```bash
    docker build -t your-registry/army-readiness-operations-api:latest ./operations-api
    docker build -t your-registry/army-readiness-optimization-engine:latest ./optimization-engine
    docker build -t your-registry/army-readiness-event-simulator:latest ./event-simulator
    docker build -t your-registry/army-readiness-web-ui:latest ./web-ui
    docker build -t your-registry/army-readiness-database:latest ./database
-   
+
    docker push your-registry/army-readiness-operations-api:latest
    # ... push other images
    ```
 
 2. **Update Helm values**
+
    ```bash
    cd helm/army-readiness
    # Edit values.yaml with your registry and configuration
    ```
 
 3. **Install the chart**
+
    ```bash
    helm install army-readiness . --namespace army-readiness --create-namespace
    ```
@@ -225,6 +230,7 @@ The application includes pre-populated Army data:
 ### Local Development
 
 1. **Run services individually**:
+
    ```bash
    cd operations-api
    pip install -r requirements.txt
@@ -237,6 +243,93 @@ The application includes pre-populated Army data:
    docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:15-alpine
    # Then import schema.sql and seed-data.sql
    ```
+
+## IDE Setup & Configuration
+
+This project includes a Vite-based frontend development workflow so the UI can be edited live in VS Code while keeping the production Docker stack intact.
+
+### Why Vite is used
+
+The production frontend is served by NGINX inside Docker, but that setup is optimized for packaged static output rather than iterative frontend development. Vite gives you:
+
+- Hot module reload while editing React code
+- Immediate browser updates without rebuilding the container
+- A local dev server for UI iteration in the IDE
+- A clean production build path via the same frontend source
+
+### Frontend dev command
+
+From the project root, start the Vite app from the actual frontend folder:
+
+```bash
+cd /Users/b0239874/git/POC-Army/web-ui
+npm run dev -- --host 0.0.0.0 --port 5173
+```
+
+Then open:
+
+```text
+http://localhost:5173/
+```
+
+### VS Code task setup
+
+A project task is included so VS Code can launch the frontend from the correct directory without needing to remember the full path each time.
+
+The task runs:
+
+```bash
+cd /Users/b0239874/git/POC-Army/web-ui && npm run dev -- --host 0.0.0.0 --port 5173
+```
+
+To use it in VS Code:
+
+1. Open the Command Palette
+2. Run `Tasks: Run Task`
+3. Select the Vite frontend task
+4. The terminal will start the dev server in the proper folder
+
+#### Task configuration file
+
+The task is defined in [.vscode/tasks.json](.vscode/tasks.json). The configuration looks like:
+
+```json
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Vite: Start Frontend",
+      "type": "shell",
+      "command": "cd /Users/b0239874/git/POC-Army/web-ui && npm run dev -- --host 0.0.0.0 --port 5173",
+      "options": {
+        "cwd": "/Users/b0239874/git/POC-Army/web-ui"
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    }
+  ]
+}
+```
+
+This ensures the dev server starts from the correct directory (`web-ui`) and binds to `localhost:5173`.
+
+### Browser preview in VS Code
+
+Use either of these options:
+
+- Open the terminal and browse directly to `http://localhost:5173/`
+- Use VS Code's Simple Browser or external browser to open the same URL
+- If prompted to share a browser page, open the local Vite URL in the browser tab you want to inspect
+
+### Project conventions
+
+- Keep `package.json`, `package-lock.json`, and `vite.config.js` tracked in source control
+- Ignore generated folders such as `node_modules` and `dist`
+- Keep Docker production configuration unchanged while using Vite only for local IDE development
 
 ### Testing
 
@@ -257,6 +350,7 @@ The application includes pre-populated Army data:
 This POC demonstrates a fundamentally different application category than dashboard/analytics platforms:
 
 ### Dashboard/Foundry-style capabilities:
+
 - Data integration
 - Ontology management
 - Analytics and visualization
@@ -264,6 +358,7 @@ This POC demonstrates a fundamentally different application category than dashbo
 - Data-driven applications
 
 ### This containerized operational system:
+
 - **Maintains operational state**
 - **Accepts commands**
 - **Executes business rules**

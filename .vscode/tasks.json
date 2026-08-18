@@ -1,0 +1,19 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Vite: Start Frontend",
+      "type": "shell",
+      "command": "cd /Users/b0239874/git/POC-Army/web-ui && npm run dev -- --host 0.0.0.0 --port 5173",
+      "options": {
+        "cwd": "/Users/b0239874/git/POC-Army/web-ui"
+      },
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    }
+  ]
+}
